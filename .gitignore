@@ -1,0 +1,12 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+data/
+outputs/
+traces/
+evals/results_*.json
+evals/report_*.md
+evals/ground_truth_computed.json
+*.duckdb
+*.duckdb.wal

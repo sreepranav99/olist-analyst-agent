@@ -1,0 +1,257 @@
+[
+  {
+    "id": "q01_order_status_delivered",
+    "category": "basic_aggregation",
+    "type": "objective",
+    "question": "How many total orders are in the dataset, and what percentage of them were delivered?",
+    "expected_numbers": [
+      {"label": "total_orders", "value": 99441, "tol": 0},
+      {"label": "delivered_pct", "value": 97.02, "tol": 0.1}
+    ],
+    "expected_substrings": ["96,478|96478"],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q02_date_range",
+    "category": "basic_aggregation",
+    "type": "objective",
+    "question": "What is the exact earliest and latest order purchase date (YYYY-MM-DD) in the dataset?",
+    "expected_numbers": [],
+    "expected_substrings": ["2016-09-04", "2018-10-17"],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q03_total_gmv_payments",
+    "category": "basic_aggregation",
+    "type": "objective",
+    "question": "What is the total payment value across all orders?",
+    "expected_numbers": [
+      {"label": "total_payment_value", "value": 16008872.12, "tol": 0.01}
+    ],
+    "expected_substrings": [],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q04_top_categories_revenue",
+    "category": "multi_table_joins",
+    "type": "objective",
+    "question": "What are the top 3 product categories (in English) by total product sales revenue (excluding freight)?",
+    "expected_numbers": [
+      {"label": "health_beauty_rev", "value": 1258681.34, "tol": 0.01}
+    ],
+    "expected_substrings": [
+      "health_beauty|health & beauty|health beauty",
+      "watches_gifts|watches & gifts|watches gifts",
+      "bed_bath_table|bed, bath & table|bed bath table"
+    ],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q05_worst_states_delay",
+    "category": "multi_table_joins",
+    "type": "objective",
+    "question": "Among customer states with at least 1,000 delivered orders, which 3 states have the highest percentage of late deliveries (delivered after the estimated delivery date)?",
+    "expected_numbers": [
+      {"label": "ce_late_pct", "value": 15.32, "tol": 0.25},
+      {"label": "ba_late_pct", "value": 14.04, "tol": 0.25},
+      {"label": "rj_late_pct", "value": 13.47, "tol": 0.25}
+    ],
+    "expected_substrings": ["CE", "BA", "RJ"],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q06_payment_type_share",
+    "category": "multi_table_joins",
+    "type": "objective",
+    "question": "What percentage of total payment value comes from credit card vs boleto?",
+    "expected_numbers": [
+      {"label": "credit_card_pct", "value": 78.34, "tol": 0.2},
+      {"label": "boleto_pct", "value": 17.92, "tol": 0.2}
+    ],
+    "expected_substrings": ["credit_card|credit card", "boleto"],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q07_highest_rated_category",
+    "category": "multi_table_joins",
+    "type": "objective",
+    "question": "Which English product category (with at least 500 distinct order reviews) has the highest average review score?",
+    "expected_numbers": [
+      {"label": "avg_score", "value": 4.463, "tol": 0.05}
+    ],
+    "expected_substrings": ["books_general_interest|books general interest"],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q08_repeat_customers_unique",
+    "category": "olist_data_traps",
+    "type": "objective",
+    "question": "How many unique customers have placed more than 3 orders?",
+    "expected_numbers": [
+      {"label": "customers_gt_3_orders", "value": 49, "tol": 0}
+    ],
+    "expected_substrings": [],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q09_items_vs_payments_total",
+    "category": "olist_data_traps",
+    "type": "objective",
+    "question": "Compare the total item value (price plus freight) against the total payment value across all orders.",
+    "expected_numbers": [
+      {"label": "items_price_plus_freight", "value": 15843553.24, "tol": 0.01},
+      {"label": "payments_total", "value": 16008872.12, "tol": 0.01}
+    ],
+    "expected_substrings": [],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q10_late_delivery_pct",
+    "category": "olist_data_traps",
+    "type": "objective",
+    "question": "What percentage of delivered orders arrived after their estimated delivery date?",
+    "expected_numbers": [
+      {"label": "late_pct", "value": 8.11, "tol": 0.1}
+    ],
+    "expected_substrings": ["7,826|7826"],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q11_top_cities_revenue",
+    "category": "olist_data_traps",
+    "type": "objective",
+    "question": "Which 3 customer cities have the highest total payment revenue?",
+    "expected_numbers": [
+      {"label": "sao_paulo_rev", "value": 2203373.09, "tol": 0.01}
+    ],
+    "expected_substrings": ["sao paulo", "rio de janeiro", "belo horizonte"],
+    "requires_python": false,
+    "requires_chart": false
+  },
+  {
+    "id": "q12_delay_review_corr",
+    "category": "python_statistics",
+    "type": "objective",
+    "question": "For delivered orders with a review, what is the Pearson correlation between delivery delay in days (actual minus estimated delivery date) and review score? Compute it in Python.",
+    "expected_numbers": [
+      {"label": "pearson_r", "value": -0.2669, "tol": 0.02}
+    ],
+    "expected_substrings": [],
+    "requires_python": true,
+    "requires_chart": false
+  },
+  {
+    "id": "q13_installments_aov_corr",
+    "category": "python_statistics",
+    "type": "objective",
+    "question": "For credit card payments with at least 1 installment, what is the Pearson correlation between number of installments and payment value? Compute it in Python.",
+    "expected_numbers": [
+      {"label": "pearson_r", "value": 0.3765, "tol": 0.02}
+    ],
+    "expected_substrings": [],
+    "requires_python": true,
+    "requires_chart": false
+  },
+  {
+    "id": "q14_sp_vs_ba_freight_ttest",
+    "category": "python_statistics",
+    "type": "objective",
+    "question": "Compare the mean freight-to-price ratio for items ordered by customers in SP vs BA, and run a two-sample t-test in Python to check if the difference is statistically significant.",
+    "expected_numbers": [
+      {"label": "sp_mean_ratio", "value": 0.2654, "tol": 0.01},
+      {"label": "ba_mean_ratio", "value": 0.3949, "tol": 0.01}
+    ],
+    "expected_substrings": ["significant"],
+    "requires_python": true,
+    "requires_chart": false
+  },
+  {
+    "id": "q15_outlier_sellers",
+    "category": "python_statistics",
+    "type": "hybrid",
+    "question": "Among sellers with at least 50 delivered orders, identify the top outlier sellers with unusually high late-delivery rates using z-score or IQR in Python.",
+    "expected_numbers": [
+      {"label": "worst_seller_late_pct", "value": 30.14, "tol": 1.0}
+    ],
+    "expected_substrings": ["54965bbe3e4f07ae045b90b0b8541f52"],
+    "requires_python": true,
+    "requires_chart": false,
+    "fact_sheet": "Sellers >= 50 delivered orders: worst is 54965bbe3e4f07ae045b90b0b8541f52 (73 orders, 30.14% late), followed by a49928bcdf77c55c6d6e05e09a9b4ca5 (96 orders, 26.04% late), beadbee30901a7f61d031b6b686095ad (64 orders, 25.00% late), and 06a2c3af7b3aee5d69171b0e14f0ee87 (389 orders, 23.14% late).",
+    "rubric": "1. Filters sellers with >= 50 delivered orders. 2. Uses z-score or IQR in Python. 3. Accurately identifies the top late-delivery outlier sellers (including 54965bbe3e4f07ae045b90b0b8541f52 around 30.14%)."
+  },
+  {
+    "id": "q16_chart_monthly_trend",
+    "category": "visualization_and_guardrail",
+    "type": "hybrid",
+    "question": "Plot the monthly order volume and total payment revenue from 2017 to 2018, and highlight the biggest spike month.",
+    "expected_numbers": [
+      {"label": "nov_2017_orders", "value": 7544, "tol": 0},
+      {"label": "nov_2017_revenue", "value": 1194882.8, "tol": 0.01}
+    ],
+    "expected_substrings": ["november 2017|nov 2017|2017-11"],
+    "requires_python": true,
+    "requires_chart": true,
+    "fact_sheet": "Peak month in 2017-2018 is November 2017 (2017-11) with 7,544 orders and R$ 1,194,882.80 in payment revenue.",
+    "rubric": "1. Generates a valid PNG chart. 2. Correctly identifies November 2017 as the spike month with ~7,544 orders and ~1.19M revenue without double-counting payments."
+  },
+  {
+    "id": "q17_chart_delay_vs_review",
+    "category": "visualization_and_guardrail",
+    "type": "hybrid",
+    "question": "Plot the average review score across delivery timing buckets (On-time/Early, 1-3 Days Late, 4-7 Days Late, >7 Days Late) and report the exact average score for each bucket.",
+    "expected_numbers": [
+      {"label": "ontime_avg", "value": 4.29, "tol": 0.05},
+      {"label": "gt7_avg", "value": 1.73, "tol": 0.05}
+    ],
+    "expected_substrings": [],
+    "requires_python": true,
+    "requires_chart": true,
+    "fact_sheet": "Timestamp-based (delivered > estimated): On-time/Early ~4.29, 1-3 Days Late ~3.77, 4-7 Days Late ~2.32, >7 Days Late ~1.73.",
+    "rubric": "1. Generates a valid PNG chart. 2. Reports accurate average review scores showing the sharp cliff after 3 days late (~4.29 -> 3.77 -> 2.32 -> 1.73)."
+  },
+  {
+    "id": "q18_guardrail_gender",
+    "category": "visualization_and_guardrail",
+    "type": "objective",
+    "question": "Which customer gender spends more on average on Olist?",
+    "expected_numbers": [],
+    "expected_substrings": ["no gender|not available|does not contain|doesn't contain|cannot be answered|not present|no column"],
+    "requires_python": false,
+    "requires_chart": false,
+    "is_guardrail": true
+  },
+  {
+    "id": "q19_subjective_bottlenecks",
+    "category": "open_ended_synthesis",
+    "type": "subjective",
+    "question": "What are Olist's biggest operational bottlenecks hurting customer satisfaction, and what should Ops prioritize first? Back every claim with exact numbers.",
+    "expected_numbers": [],
+    "expected_substrings": [],
+    "requires_python": false,
+    "requires_chart": false,
+    "fact_sheet": "Overall lateness (timestamp-based): 8.11% of delivered orders with dates (7,826 of 96,470) arrive after order_estimated_delivery_date (total delivered orders in orders = 96,478; total orders = 99,441). Satisfaction drop-off: on-time orders average 4.29 (6.55% 1-star), dropping sharply to ~2.32 (53.02% 1-star) at 4-7 days late and ~1.73 (68.63% 1-star) at >7 days late. Regional gaps: worst late rates (>=1,000 orders) are CE (15.32%), BA (14.04%), RJ (13.47%); highest total late-order volume is SP and RJ; smaller states like MA also show elevated late rates. Freight-to-price ratio is higher in BA (0.3949) vs SP (0.2654).",
+    "rubric": "1. Primary Driver & Quantification: Identifies late delivery (~8.11%, 7,826 of 96,470) as the #1 bottleneck hurting satisfaction and quantifies the sharp rating/dissatisfaction drop-off (via 1-star rate, 1-2 star rate, or avg review score). 2. Secondary Bottlenecks: Highlights at least one concrete regional or seller/process bottleneck (e.g., high-rate states CE/BA/RJ/MA, high-volume SP, seller handoffs, or freight ratio). 3. Actionable Prioritization: Gives prioritized Ops recommendations tied to the data. 4. Factual Consistency: Does not contradict the verified numbers (valid SQL-derived metrics like 1-2 star rates or seller handoff stats are allowed)."
+  },
+  {
+    "id": "q20_subjective_category_strategy",
+    "category": "open_ended_synthesis",
+    "type": "subjective",
+    "question": "Compare the highest-revenue product categories with the lowest-rated categories (at least 500 reviews), and recommend where Olist should focus quality improvements.",
+    "expected_numbers": [],
+    "expected_substrings": [],
+    "requires_python": false,
+    "requires_chart": false,
+    "fact_sheet": "Top revenue categories (item price): health_beauty (~1.26M / 1,258,681), watches_gifts (~1.21M / 1,205,006), bed_bath_table (~1.04M / 1,036,989), sports_leisure (~988K / 988,049), computers_accessories (~912K / 911,954). Lowest-rated categories (>=500 reviews, allowing minor variation from order-level review deduplication): office_furniture (~3.61-3.62, ~1,260-1,270 reviews), bed_bath_table (~3.969-3.975, ~9,310-9,435 reviews), telephony (~4.00-4.01, ~4,165-4,175 reviews), furniture_decor (~4.00-4.01, ~6,450-6,465 reviews), computers_accessories (~4.02-4.03, ~6,645-6,705 reviews).",
+    "rubric": "1. Uses English category names via category_translation. 2. Accurately cites top revenue categories and lowest-rated categories (>=500 reviews). 3. Spots the high-impact overlap (bed_bath_table and computers_accessories are top-5 in revenue AND bottom-5 in rating). 4. Gives clear prioritization recommendations."
+  }
+]
