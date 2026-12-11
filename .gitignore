@@ -8,5 +8,7 @@ traces/
 evals/results_*.json
 evals/report_*.md
 evals/ground_truth_computed.json
+ENGINEERING_NOTES.md
 *.duckdb
 *.duckdb.wal
+ISSUES_LOG.md

@@ -151,7 +151,7 @@ def init_tracing(traces_dir: str | Path = "traces") -> JsonlSpanExporter:
         resource = Resource.create({"service.name": "olist-data-agent"})
         provider = TracerProvider(resource=resource)
 
-        _JSONL_EXPORTER = JsonlSpanExporter(Path(traces_dir))
+        _JSONL_EXPORTER = JsonlSpanExporter(Path(traces_dir))   
         provider.add_span_processor(SimpleSpanProcessor(_JSONL_EXPORTER))
 
         otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()

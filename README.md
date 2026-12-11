@@ -1,6 +1,6 @@
 # Olist Exploratory SQL + Python Data Agent
 
-An autonomous exploratory data analyst agent built with **LangGraph**, **OpenAI**, **DuckDB**, and **Python** (`pandas`, `scipy`, `matplotlib`) over the 9-table **Olist Brazilian E-Commerce** dataset (~100k real orders).
+An autonomous exploratory data analyst agent built with **LangGraph**, **OpenAI**, **DuckDB**, and **Python** (`pandas`, `scipy`, `matplotlib`) over the 9-table **Olist Brazilian E-Commerce** dataset (~100k real orders, 1.55M+ total rows).
 
 Instead of generating a single SQL query from a prompt, the agent inspects schemas, decides on the fly when to aggregate in SQL vs. run statistical tests or generate charts in Python, self-corrects on errors, and logs every step with **OpenTelemetry**.
 
@@ -34,6 +34,20 @@ OpenTelemetry Tracer (traces/trace_*.jsonl + optional OTLP HTTP export)
 
 ---
 
+## Example Walkthrough
+
+**Prompt:** *"Plot the monthly order volume and total payment revenue from 2017 to 2018, and State the biggest spike month."*
+
+1. **Turn 1 (`list_tables`):** Discovers all 9 tables and row counts.
+2. **Turn 2 (`describe_table` × 2 in parallel):** Inspects `orders` and `order_payments` schemas.
+3. **Turn 3 (`run_sql`):** Aggregates `order_payments` to `order_id` first (avoiding multi-payment double-counting), joins `orders`, and saves the 22 monthly rows to `dfs['monthly_metrics']`.
+4. **Turn 4 (`run_python`):** Identifies peak month **November 2017** (**7,544 orders**, **R$1,194,882.80**) and saves a 2-panel `matplotlib` chart to `outputs/`.
+5. **Turn 5 (Final Answer):** Returns the chart and exact numbers grounded in tool output.
+
+![Olist Data Agent Demo](docs/demo.png)
+
+---
+
 ## Project Structure
 
 | File / Folder | Purpose |
@@ -45,7 +59,7 @@ OpenTelemetry Tracer (traces/trace_*.jsonl + optional OTLP HTTP export)
 | `app.py` | Streamlit chat UI with sidebar table summary, expandable tool-call steps, inline charts, and trace IDs. |
 | `evals/ground_truth.py` | Computes exact reference numbers from `olist.duckdb` using DuckDB and `scipy.stats`. |
 | `evals/dataset.json` | 20 curated test cases (15 objective, 3 hybrid, 2 subjective) covering SQL traps, stats, charts, and guardrails. |
-| `evals/run_evals.py` | Two-stage eval runner (deterministic checks + OTel trace inspection + 0/1 per-rubric LLM judge) writing JSON + Markdown reports. |
+| `evals/run_evals.py` | Two-stage eval runner (deterministic checks + OTel trace inspection + `0/1` per-rubric LLM judge) writing JSON + Markdown reports. |
 | `ISSUES_LOG.md` | Engineering log of bugs encountered during development and evaluation, their root causes, and fixes. |
 
 ---
@@ -61,16 +75,25 @@ Recorded attributes include:
 
 ---
 
-## Evaluation Suite
+## Evaluation Suite & Iteration Results
 
-The `evals/` suite tests 20 questions across 5 categories:
-1. **Basic Aggregations (3):** Order counts, date bounds, payment GMV.
-2. **Multi-Table Joins & Translations (4):** English category revenue, state-level late rates, payment share, highest-rated category.
-3. **Olist Data Traps (4):** `customer_unique_id` vs. `customer_id`, `order_items × order_payments` fan-out, `NULL` delivery dates, geolocation fan-out.
-4. **Python Statistics & Outliers (4):** Pearson correlations (`scipy.stats`), two-sample Welch t-test, IQR/z-score outlier sellers.
-5. **Charts, Guardrail & Open-Ended Synthesis (5):** `matplotlib` PNG verification, an unanswerable `gender` question (tests schema-grounded refusal), and 2 open-ended strategy questions graded with a `0/1` per-criterion rubric against pre-computed fact sheets.
+The `evals/` suite tests 20 questions across 5 categories: Basic Aggregations (3), Multi-Table Joins & Translations (4), Olist Data Traps (4), Python Statistics & Outliers (4), and Charts, Guardrail & Open-Ended Synthesis (5).
 
-Latest baseline run (`gpt-6-luna`): **20/20 passed (100.0%)** with **0 tool anomalies** (`evals/results_20261210_114205.json`).
+All runs below used OpenAI's budget-tier **`gpt-6-luna`** (\$0.10 / 1M input tokens, \$0.50 / 1M output tokens), achieving full accuracy without escalating to higher-cost tiers:
+
+| Run | Pass Rate | Tool Anomalies | Key Change |
+| :--- | :---: | :---: | :--- |
+| Baseline (`results_20261210_101105.json`) | 16/20 (80%) | 1 | Initial prompt; caught `::DATE` vs. timestamp drift and `q14`/`q17` grader strictness. |
+| Iteration 1 (`results_20261210_110857.json`) | 17/20 (85%) | 0 | Added parallel SQL batching, timestamp lateness rule, and `0/1` per-rubric judge scoring (`q19` passed in 5 turns). |
+| Final (`results_20261210_114205.json`) | **20/20 (100%)** | **0** | Enforced `date_diff('second', ...)/86400.0` (no `date_diff('day')` truncation) and exact unrounded currency totals (`tol = 0.01`). |
+
+---
+
+## Known Limitations & Production Considerations
+
+- **Read-only local database:** `olist.duckdb` is opened with `read_only=True`; switching to a cloud warehouse (Postgres, Snowflake, BigQuery) only requires swapping the connection in `tools.py`.
+- **Python execution sandbox:** `run_python` uses in-process `exec()` for fast DataFrame sharing in local/trusted environments. Public multi-user deployments should execute `run_python` inside an isolated container or microVM (e.g., Docker or E2B) with `dfs` passed via Parquet.
+- **Single-question sessions:** Each `run_question()` call starts a fresh investigation (`HumanMessage`) rather than carrying multi-turn follow-up memory across separate chat messages.
 
 ---
 
@@ -111,5 +134,5 @@ Latest baseline run (`gpt-6-luna`): **20/20 passed (100.0%)** with **0 tool anom
    Run a subset or benchmark another model:
    ```powershell
    python evals/run_evals.py --ids q08_repeat_customers_unique q18_guardrail_gender
-   python evals/run_evals.py --model gpt-4o --judge-model gpt-6-luna
+   python evals/run_evals.py --model gpt-6-sol --judge-model gpt-6-luna
    ```

@@ -17,8 +17,68 @@ import pandas as pd
 from langchain_core.tools import tool
 from scipy import stats
 
-matplotlib.use("Agg")
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.text import Annotation, Text
+
+matplotlib.use("module://tools")
 import matplotlib.pyplot as plt  # noqa: E402
+
+
+class FigureCanvas(FigureCanvasAgg):
+    """Move annotations away from titles before exporting generated charts."""
+
+    def print_figure(self, *args, **kwargs):
+        figure = self.figure
+        annotations = figure.findobj(match=Annotation)
+        if annotations:
+            self.draw()
+            renderer = self.get_renderer()
+            title_artists = [figure._suptitle]
+            for axes in figure.axes:
+                title_artists.extend((axes.title, axes._left_title, axes._right_title))
+            titles = [
+                title.get_window_extent(renderer).padded(4)
+                for title in title_artists
+                if title is not None and title.get_visible() and title.get_text()
+            ]
+            for annotation in annotations:
+                self._clear_title(annotation, renderer, titles)
+
+        return super().print_figure(*args, **kwargs)
+
+    @staticmethod
+    def _clear_title(annotation, renderer, titles):
+        if not annotation.get_visible() or not annotation.get_text():
+            return
+
+        bounds = Text.get_window_extent(annotation, renderer).padded(5)
+        if not any(bounds.overlaps(title) for title in titles):
+            return
+
+        axes = annotation.axes
+        coordinates = "axes fraction" if axes is not None else "figure fraction"
+        area = axes.bbox if axes is not None else annotation.get_figure().bbox
+        x = min(max((bounds.x0 - area.x0) / area.width, 0.05), 0.70)
+        annotation.anncoords = coordinates
+        annotation.set_horizontalalignment("left")
+        annotation.set_verticalalignment("top")
+
+        for position in ((x, 0.68), (0.05, 0.55), (0.05, 0.28)):
+            annotation.set_position(position)
+            annotation.update_positions(renderer)
+            bounds = Text.get_window_extent(annotation, renderer).padded(5)
+            if (
+                area.contains(*bounds.min)
+                and area.contains(*bounds.max)
+                and not any(bounds.overlaps(title) for title in titles)
+            ):
+                return
+
+        raise ValueError(
+            "A chart annotation overlaps a title and could not fit inside the plot. "
+            "Shorten it or put the details in the answer and save the chart again."
+        )
+
 
 MAX_FULL_ROWS = 50
 MAX_OUTPUT_CHARS = 6000
@@ -159,7 +219,7 @@ def make_tools(state: SessionState) -> list:
         with state._py_lock:
             state.py_globals["dfs"] = state.dfs
             before_pngs = {p.name: p.stat().st_mtime for p in state.output_dir.glob("*.png")}
-            stdout_buf = io.StringIO()
+            stdout_buf = io.StringIO() 
 
             try:
                 with contextlib.redirect_stdout(stdout_buf):

@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 import uuid
 from pathlib import Path
 
-import duckdb
 import streamlit as st
 from dotenv import load_dotenv
 
 from agent import DEFAULT_DB_PATH, DEFAULT_OUTPUT_DIR, run_question
-from tracer import load_trace_spans
 
 load_dotenv()
 
@@ -27,36 +26,49 @@ SUGGESTIONS = {
         "What actually drives 1-star reviews on Olist? Check delivery delays, "
         "freight cost, and product categories, and plot the key relationship."
     ),
-    ":material/local_shipping: Which states have the worst delivery delays?": (
+    ":material/local_shipping: Which states have the worst delays?": (
         "Which customer states experience the worst delivery delays compared to "
         "estimated delivery dates, and how does that affect review scores?"
     ),
-    ":material/credit_card: How do payment installments affect order value?": (
+    ":material/credit_card: How do installments affect order value?": (
         "Analyze how payment types and credit card installments relate to "
         "average order value without double-counting multi-payment orders."
     ),
-    ":material/storefront: Find outlier sellers": (
+    ":material/storefront: Which sellers are outliers?": (
         "Identify outlier sellers with unusually high late-shipment or "
         "cancellation rates among sellers with at least 50 orders."
     ),
 }
 
 
-@st.cache_data(ttl=300)
-def get_table_summary(db_path: str) -> list[tuple[str, int]]:
-    """Return table names and row counts from DuckDB."""
-    conn = duckdb.connect(db_path, read_only=True)
-    try:
-        tables = conn.execute(
-            "SELECT table_name FROM information_schema.tables "
-            "WHERE table_schema = 'main' ORDER BY table_name"
-        ).fetchall()
-        return [
-            (name, conn.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0])
-            for (name,) in tables
-        ]
-    finally:
-        conn.close()
+def _strip_markdown_images(text: str) -> str:
+    """Remove raw local-path markdown image tags since charts render via st.image."""
+    return re.sub(r"!\[[^\]]*\]\([^)]+\)\s*", "", text).strip()
+
+
+def _render_assistant_reply(message: dict) -> None:
+    st.markdown(_strip_markdown_images(message["content"]))
+    for chart_path in message.get("charts", []):
+        if Path(chart_path).exists():
+            st.image(
+                chart_path,
+                alt=f"Analysis chart generated for: {message.get('question', 'Olist query')}",
+            )
+
+    steps = message.get("steps", [])
+    trace_path = message.get("trace_path")
+    if steps or trace_path:
+        with st.expander("How this was calculated"):
+            if steps:
+                seconds = message.get("seconds", 0)
+                step_count = len(steps)
+                st.caption(f"Investigated in {step_count} step{'s' if step_count != 1 else ''} ({seconds}s)")
+                for step in steps:
+                    with st.status(step["label"], type="step", state="complete"):
+                        st.code(step["detail"], language="text")
+            if trace_path:
+                trace_id = (message.get("trace_id") or "")[:12]
+                st.caption(f"Trace: `{trace_id}` · `{Path(trace_path).name}`")
 
 
 if "messages" not in st.session_state:
@@ -67,61 +79,21 @@ db_exists = db_path.exists()
 
 with st.sidebar:
     st.subheader("Olist Data Agent", anchor=False)
-    st.caption("LangGraph · OpenAI · DuckDB · Python")
-
-    env_model = os.getenv("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
-    model_name = st.text_input(
-        "OpenAI model",
-        value=env_model,
-        help="Defaults to OPENAI_MODEL from .env.",
-    ).strip() or env_model
-
-    api_key_input = st.text_input(
-        "OpenAI API key",
-        value=os.getenv("OPENAI_API_KEY", ""),
-        type="password",
-        help="Loaded from .env if set, or paste your key for this session.",
-    )
-    if api_key_input:
-        os.environ["OPENAI_API_KEY"] = api_key_input
-
     if st.button("Clear conversation", icon=":material/delete_sweep:", width="stretch"):
         st.session_state.messages = []
         st.rerun()
 
-    st.divider()
-    if db_exists:
-        st.success("DuckDB connected", icon=":material/database:")
-        for tbl_name, row_count in get_table_summary(str(db_path)):
-            st.caption(f"`{tbl_name}` — {row_count:,} rows")
-    else:
-        st.error("Database not found. Run `python setup_db.py` first.", icon=":material/error:")
 
 st.title("Olist Exploratory Data Analyst", anchor=False)
-st.caption(
-    "Ask open-ended business questions. The agent inspects DuckDB schemas, writes SQL, "
-    "switches to Python for statistics and charts, and cites exact numbers."
-)
+if not st.session_state.messages:
+    st.caption("Ask a question about Olist orders, payments, deliveries, or reviews.")
 
-# Render chat history
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
-        if msg["role"] == "assistant" and (steps := msg.get("steps")):
-            secs = msg.get("seconds", 0)
-            label = f"Investigated in {len(steps)} step{'s' if len(steps) != 1 else ''} ({secs}s)"
-            with st.status(label, type="compact", state="complete"):
-                for step in steps:
-                    with st.status(step["label"], type="step", state="complete"):
-                        st.code(step["detail"], language="text")
-        st.markdown(msg["content"])
-        for chart_path in msg.get("charts", []):
-            if Path(chart_path).exists():
-                st.image(
-                    chart_path,
-                    alt=f"Analysis chart generated for: {msg.get('question', 'Olist query')}",
-                )
-        if trace_path := msg.get("trace_path"):
-            st.caption(f"Trace: `{msg.get('trace_id', '')[:12]}` · `{Path(trace_path).name}`")
+        if msg["role"] == "assistant":
+            _render_assistant_reply(msg)
+        else:
+            st.markdown(_strip_markdown_images(msg["content"]))
 
 prompt = st.chat_input("Ask a question about the Olist dataset", submit_mode="disable")
 
@@ -141,7 +113,7 @@ if prompt:
         st.error("`olist.duckdb` not found. Run `python setup_db.py` first.")
         st.stop()
     if not os.getenv("OPENAI_API_KEY"):
-        st.error("Please set `OPENAI_API_KEY` in the sidebar or `.env` file.")
+        st.error("Please set `OPENAI_API_KEY` in the `.env` file.")
         st.stop()
 
     st.session_state.messages.append(
@@ -152,44 +124,26 @@ if prompt:
 
     with st.chat_message("assistant"):
         start_time = time.time()
-        with st.status(":shimmer[Investigating Olist database]", type="compact") as status:
+        progress = st.empty()
+        with progress.status(":shimmer[Investigating Olist database]", type="compact"):
             result = run_question(
                 question=prompt,
                 db_path=db_path,
                 output_dir=DEFAULT_OUTPUT_DIR,
-                model_name=model_name,
+                model_name=os.getenv("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o",
             )
-            elapsed = round(time.time() - start_time, 1)
-            serialized_steps = []
-            for step in result.steps:
-                step_label = f"`{step.name}`"
-                if step.name == "run_sql" and step.args.get("save_as"):
-                    step_label += f" → `dfs['{step.args['save_as']}']`"
-                detail = f"Args: {step.args}\n\nOutput:\n{step.output}"
-                serialized_steps.append({"label": step_label, "detail": detail})
-                with st.status(step_label, type="step", state="complete"):
-                    st.code(detail, language="text")
+        elapsed = round(time.time() - start_time, 1)
+        progress.empty()
 
-            status.update(
-                label=f"Investigated in {len(result.steps)} step{'s' if len(result.steps) != 1 else ''} ({elapsed}s)",
-                state="complete",
-            )
+        serialized_steps = []
+        for step in result.steps:
+            step_label = f"`{step.name}`"
+            if step.name == "run_sql" and step.args.get("save_as"):
+                step_label += f" → `dfs['{step.args['save_as']}']`"
+            detail = f"Args: {step.args}\n\nOutput:\n{step.output}"
+            serialized_steps.append({"label": step_label, "detail": detail})
 
-        st.markdown(result.answer)
-        for chart_path in result.charts:
-            if Path(chart_path).exists():
-                st.image(
-                    chart_path,
-                    alt=f"Analysis chart generated for: {prompt}",
-                )
-        if result.trace_path:
-            spans = load_trace_spans(result.trace_path)
-            st.caption(
-                f"OTel Trace `{result.trace_id[:12]}` · {len(spans)} spans · `{Path(result.trace_path).name}`"
-            )
-
-    st.session_state.messages.append(
-        {
+        reply = {
             "id": uuid.uuid4().hex,
             "role": "assistant",
             "question": prompt,
@@ -200,4 +154,6 @@ if prompt:
             "trace_id": result.trace_id,
             "trace_path": result.trace_path,
         }
-    )
+        _render_assistant_reply(reply)
+
+    st.session_state.messages.append(reply)
