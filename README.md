@@ -136,3 +136,5 @@ All runs below used OpenAI's budget-tier **`gpt-6-luna`** (\$0.10 / 1M input tok
    python evals/run_evals.py --ids q08_repeat_customers_unique q18_guardrail_gender
    python evals/run_evals.py --model gpt-6-sol --judge-model gpt-6-luna
    ```
+
+The suite uses numbered evidence and the lightweight numeric extractor for objective cases with expected numbers. The reports retain the previous deterministic checks for comparison. Extractor errors are reported separately from scored answers. The correlation case also checks the traced input row count. The existing `--no-judge` flag skips the hybrid and subjective rubric judge.
