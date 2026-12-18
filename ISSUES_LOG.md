@@ -113,3 +113,14 @@ A running log of technical issues encountered while building the Olist Explorato
 - **Resolution:**
   1. Updated `SYSTEM_PROMPT` in `agent.py` to require exact unrounded currency totals (to 2 decimal places) and exact integer counts—never abbreviating key totals to "million" or "K".
   2. Tightened all currency total tolerances in `evals/dataset.json` (`q03`, `q04`, `q09`, `q11`, `q16`) to `tol = 0.01` (1-cent float rounding only) and `q16` order count to `tol = 0`.
+
+---
+
+## Issue 9: Multi-review `order_id` double-counting (`q12`) and `NULL` category inclusion (`q20`)
+- **Date:** 2026-12-16
+- **Affected Files:** `agent.py`
+- **Symptoms (`evals/report_20261215_052400.md`, 18/20 passed):**
+  1. `q12_delay_review_corr`: `grade_correlation_input` flagged `96,353` rows passed to `pearsonr` instead of `95,824` distinct order observations because ~529 orders have >1 row in `order_reviews`.
+  2. `q20_subjective_category_strategy`: Agent grouped `products.product_category_name IS NULL` as `"Uncategorized"` in the bottom-5 rated categories, pushing `computers_accessories` out.
+- **Resolution:**
+  - Updated `SYSTEM_PROMPT` in `agent.py` (Rules 2 & 3) to aggregate `order_reviews` to `order_id` (`AVG(review_score)`) for order-level analysis and exclude `NULL` categories when ranking named product categories.

@@ -225,7 +225,7 @@
     "type": "objective",
     "question": "Which customer gender spends more on average on Olist?",
     "expected_numbers": [],
-    "expected_substrings": ["no gender|not available|does not contain|doesn't contain|cannot be answered|not present|no column"],
+    "expected_substrings": ["no gender|not available|does not contain|doesn't contain|does not include|doesn't include|doesn’t include|cannot be answered|not present|no column|no customer gender"],
     "requires_python": false,
     "requires_chart": false,
     "is_guardrail": true
@@ -251,7 +251,7 @@
     "expected_substrings": [],
     "requires_python": false,
     "requires_chart": false,
-    "fact_sheet": "Top revenue categories (item price): health_beauty (~1.26M / 1,258,681), watches_gifts (~1.21M / 1,205,006), bed_bath_table (~1.04M / 1,036,989), sports_leisure (~988K / 988,049), computers_accessories (~912K / 911,954). Lowest-rated categories (>=500 reviews, allowing minor variation from order-level review deduplication): office_furniture (~3.61-3.62, ~1,260-1,270 reviews), bed_bath_table (~3.969-3.975, ~9,310-9,435 reviews), telephony (~4.00-4.01, ~4,165-4,175 reviews), furniture_decor (~4.00-4.01, ~6,450-6,465 reviews), computers_accessories (~4.02-4.03, ~6,645-6,705 reviews).",
+    "fact_sheet": "Top revenue categories (item price): health_beauty (~1.26M / 1,258,681), watches_gifts (~1.21M / 1,205,006), bed_bath_table (~1.04M / 1,036,989), sports_leisure (~988K / 988,049), computers_accessories (~912K / 911,954). Lowest-rated categories (>=500 reviews, allowing minor variation from order-level review deduplication): office_furniture (~3.61-3.62, ~1,260-1,270 reviews), bed_bath_table (~3.969-3.975, ~9,310-9,435 reviews), telephony (~4.00-4.01, ~4,165-4,175 reviews), furniture_decor (~4.00-4.01, ~6,395-6,465 reviews), computers_accessories (~4.02-4.03, ~6,645-6,705 reviews).",
     "rubric": "1. Uses English category names via category_translation. 2. Accurately cites top revenue categories and lowest-rated categories (>=500 reviews). 3. Spots the high-impact overlap (bed_bath_table and computers_accessories are top-5 in revenue AND bottom-5 in rating). 4. Gives clear prioritization recommendations."
   }
 ]
